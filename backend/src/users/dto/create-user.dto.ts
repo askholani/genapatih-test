@@ -9,10 +9,6 @@ export class CreateUserDto {
 
   @IsString()
   @IsOptional()
-  role?: string;
-
-  @IsString()
-  @IsOptional()
   fullName?: string;
 
   @IsString()

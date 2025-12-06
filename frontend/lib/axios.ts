@@ -53,8 +53,6 @@ axiosInstance.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Attempt to refresh the token using httpOnly cookie
-        // The refreshToken cookie will be automatically sent with this request
         await axios.post(
           `${
             process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"

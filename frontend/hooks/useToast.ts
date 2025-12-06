@@ -1,3 +1,4 @@
+"use client";
 import { useCallback, useState, useEffect } from "react";
 import Swal, { SweetAlertPosition, SweetAlertIcon } from "sweetalert2";
 
@@ -28,13 +29,6 @@ const useToast = () => {
     return () => setToasts([]);
   }, []);
 
-  const listCustomClass = [
-    { type: "success", customClass: "success-toast" },
-    { type: "error", customClass: "error-toast" },
-    { type: "info", customClass: "info-toast" },
-    { type: "warning", customClass: "warning-toast" },
-  ];
-
   return useCallback(
     ({
       message,
@@ -42,11 +36,21 @@ const useToast = () => {
       position = "bottom-right",
       timer = 3000,
       iconColor,
-      customClass = listCustomClass.find((item) => item.type === type)
-        ?.customClass,
+      customClass,
       onOpen,
       onClose,
     }: ToastOptions) => {
+      const listCustomClass = [
+        { type: "success", customClass: "success-toast" },
+        { type: "error", customClass: "error-toast" },
+        { type: "info", customClass: "info-toast" },
+        { type: "warning", customClass: "warning-toast" },
+      ];
+
+      const defaultCustomClass = listCustomClass.find(
+        (item) => item.type === type
+      )?.customClass;
+      const finalCustomClass = customClass || defaultCustomClass;
       const defaultIconColors: Record<string, string> = {
         success: "#2BA745",
         error: "#FF0000",
@@ -74,7 +78,7 @@ const useToast = () => {
         showConfirmButton: false,
         timer,
         timerProgressBar: true,
-        customClass,
+        customClass: finalCustomClass ? { popup: finalCustomClass } : undefined,
         didOpen: (toast) => {
           Object.assign(toast.style, adjustedPosition);
           if (onOpen) {
@@ -99,7 +103,7 @@ const useToast = () => {
         }
       });
     },
-    [toasts, listCustomClass]
+    [toasts]
   );
 };
 

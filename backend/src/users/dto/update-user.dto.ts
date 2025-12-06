@@ -1,10 +1,6 @@
 import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
 export class UpdateUserDto {
-  @IsString()
-  @IsOptional()
-  role?: string;
-
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
