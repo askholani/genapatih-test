@@ -1,8 +1,8 @@
-## 📋 Overview
+## Overview
 
 This project consists of a **NestJS backend** API with JWT authentication and a **Next.js frontend** with a modern UI built using shadcn/ui components. The application provides comprehensive user management features with role-based permissions.
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```
 genapatih/
@@ -10,31 +10,31 @@ genapatih/
 └── frontend/         # Next.js web application
 ```
 
-## ✨ Key Features
+## Key Features
 
 ### Authentication & Authorization
 
-- 🔐 JWT-based authentication with access & refresh tokens
-- 👤 User registration and login
-- 🛡️ Protected routes with role-based access control
-- 🔄 Token refresh mechanism
-- 📝 User profile management
+- JWT-based authentication with access & refresh tokens
+- User registration and login
+- Protected routes with role-based access control
+- Token refresh mechanism
+- User profile management
 
 ### User Management
 
-- 👥 Complete CRUD operations for users
-- 🎭 Role-based user system
-- 📊 Data tables with sorting and filtering
-- 📱 Responsive design with mobile support
+- Complete CRUD operations for users
+- Role-based user system
+- Data tables with sorting and filtering
+- Responsive design with mobile support
 
 ### Security
 
-- 🔒 Password hashing with bcrypt
-- 🎫 JWT token validation
-- 🌐 CORS enabled
-- 🍪 HTTP-only cookies for refresh tokens
+- Password hashing with bcrypt
+- JWT token validation
+- CORS enabled
+- HTTP-only cookies for refresh tokens
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend
 
@@ -58,7 +58,7 @@ genapatih/
 - **Icons**: Lucide React
 - **Notifications**: SweetAlert2
 
-## 📦 Prerequisites
+## Prerequisites
 
 Before you begin, ensure you have installed:
 

@@ -12,13 +12,13 @@
 
 ## Features
 
-- 🔐 Authentication (Login/Register)
-- 👤 User profile management
-- 👥 User management with role-based permissions
-- 🛡️ Protected routes
-- 📊 Data tables with sorting and filtering
-- 🎨 Modern UI with shadcn components
-- 📱 Responsive design with mobile support
+- Authentication (Login/Register)
+- User profile management
+- User management with role-based permissions
+- Protected routes
+- Data tables with sorting and filtering
+- Modern UI with shadcn components
+- Responsive design with mobile support
 
 ## Folder Structure
 
