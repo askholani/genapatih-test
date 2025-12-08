@@ -8,13 +8,14 @@ import { api } from "@/lib/api";
 import { User } from "@/types/api";
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDebounce } from "@/hooks/use-debounce";
+import useDebounce from "@/hooks/use-debounce";
 
 export default function UsersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [search, setSearch] = React.useState(searchParams.get("search") || "");
+  const debouncedSearch = useDebounce(search, 250);
   const [limit, setLimit] = React.useState(
     Number(searchParams.get("limit")) || 10
   );
@@ -22,18 +23,21 @@ export default function UsersPage() {
 
   React.useEffect(() => {
     const params = new URLSearchParams();
-    if (search) params.set("search", search);
+    if (debouncedSearch) params.set("search", debouncedSearch);
     if (limit !== 20) params.set("limit", limit.toString());
     if (page !== 1) params.set("page", page.toString());
 
     const queryString = params.toString();
     const newUrl = queryString ? `/users?${queryString}` : "/users";
     router.push(newUrl, { scroll: false });
-  }, [search, limit, page, router]);
+  }, [debouncedSearch, limit, page, router]);
 
   const endpoint = React.useCallback(
-    () => api.get<User>(`/users?search=${search}&limit=${limit}&page=${page}`),
-    [search, limit, page]
+    () =>
+      api.get<User>(
+        `/users?search=${debouncedSearch}&limit=${limit}&page=${page}`
+      ),
+    [debouncedSearch, limit, page]
   );
 
   const {
@@ -76,10 +80,10 @@ export default function UsersPage() {
     setPage(1);
   }, []);
 
-  const handleSearchChange = useDebounce((value: string) => {
+  const handleSearchChange = (value: string) => {
     setSearch(value);
     setPage(1);
-  }, 500);
+  };
 
   return (
     <div className="px-8 mt-4 grid grid-cols-12">

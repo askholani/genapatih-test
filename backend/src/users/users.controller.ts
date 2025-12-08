@@ -85,9 +85,14 @@ export class UsersController {
       if (res && links.length) {
         res.setHeader('Link', links.join(', '));
       }
-      response(res, 200, true, result.data, 'Users fetched successfully', {
-        pagination: result.pagination,
-      });
+      response(
+        res,
+        200,
+        true,
+        result.data,
+        'Users fetched successfully',
+        result.pagination,
+      );
     } catch (error) {
       console.error('Error fetching users:', error);
       response(res, 500, false, null, 'Internal server error');

@@ -91,6 +91,8 @@ export function DataTable<TData, TValue>({
     },
   });
 
+  // console.log("pagination:", pa);
+
   const handleSearchOnChange = (value: string) => {
     onSearchChange?.(value);
   };
@@ -108,10 +110,12 @@ export function DataTable<TData, TValue>({
         onPageChange?.(pagination?.totalPages || 1);
         return;
       case "prev":
-        onPageChange?.(page - 1);
+        onPageChange?.(page === 0 ? 1 : page - 1);
         return;
       case "next":
-        onPageChange?.(page + 1);
+        onPageChange?.(
+          page === (pagination?.totalPages || 1) ? page : page + 1
+        );
         return;
     }
   };

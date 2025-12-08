@@ -29,7 +29,6 @@ export default function UserDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { mutate, isLoading: isMutating } = useMutate();
-  console.log("isMutating:", isMutating);
   const userId = params.id as string;
   const [role, setRole] = React.useState<string | undefined>(undefined);
 
