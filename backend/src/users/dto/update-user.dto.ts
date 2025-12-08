@@ -7,7 +7,7 @@ export class UpdateUserDto {
 
   @IsString()
   @IsOptional()
-  fullName?: string;
+  name?: string;
 
   @IsString()
   @IsOptional()
@@ -16,4 +16,19 @@ export class UpdateUserDto {
   @IsString()
   @IsOptional()
   address?: string;
+
+  @IsString()
+  @IsOptional()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string; // Accept password instead of passwordHash
+
+  @IsOptional()
+  birthDate?: Date; // Add this if you want to handle birthDate
+
+  @IsString() // ← Add this
+  @IsOptional()
+  role?: string;
 }

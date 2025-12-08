@@ -1,12 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-// import { faker } from '@faker-js/faker';
+import { faker } from '@faker-js/faker';
 
 const prisma = new PrismaClient();
 
-// addmin user seeding
 async function main() {
-  // Create admin user
+  console.log('🌱 Starting seeding...');
+
   const adminPassword = await bcrypt.hash('admin123', 10);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@example.com' },
@@ -14,57 +14,51 @@ async function main() {
     create: {
       email: 'admin@example.com',
       passwordHash: adminPassword,
+      role: 'admin',
       isActive: true,
-      fullName: 'Admin User',
+      name: 'Admin User',
       phone: '+1234567890',
+      birthDate: new Date('1990-01-01'),
       address: '123 Admin Street',
     },
   });
 
-  console.log('Created admin user:', admin);
+  await prisma.user.deleteMany();
+  console.log('🗑️  Cleared existing users');
 
-  console.log('Seeding finished.');
+  const users = [];
+  const numberOfUsers = 100;
+
+  for (let i = 0; i < numberOfUsers; i++) {
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
+    const email = faker.internet.email({ firstName, lastName }).toLowerCase();
+
+    users.push({
+      email,
+      role: 'user',
+      passwordHash: faker.internet.password(),
+      name: faker.person.fullName({ firstName, lastName }),
+      phone: faker.phone.number(),
+      address: faker.location.streetAddress(),
+      isActive: faker.datatype.boolean(0.8),
+      birthDate: faker.date.birthdate({ min: 18, max: 65, mode: 'age' }),
+      createdAt: faker.date.past(),
+      updatedAt: faker.date.recent(),
+    });
+  }
+
+  users.push(admin);
+
+  const batchSize = 10;
+  for (let i = 0; i < users.length; i += batchSize) {
+    const batch = users.slice(i, i + batchSize);
+    await prisma.user.createMany({ data: batch });
+    console.log(`✅ Inserted batch ${i / batchSize + 1}`);
+  }
+
+  console.log(`🎉 Seeded ${users.length} users successfully!`);
 }
-
-// dummy users seeding
-// async function main() {
-//   console.log('🌱 Starting seeding...');
-
-//   // Clear existing data (optional)
-//   await prisma.user.deleteMany();
-//   console.log('🗑️  Cleared existing users');
-
-//   // Generate fake users
-//   const users = [];
-//   const numberOfUsers = 50; // Adjust as needed
-
-//   for (let i = 0; i < numberOfUsers; i++) {
-//     const firstName = faker.person.firstName();
-//     const lastName = faker.person.lastName();
-//     const email = faker.internet.email({ firstName, lastName }).toLowerCase();
-
-//     users.push({
-//       email,
-//       passwordHash: faker.internet.password(), // In real app, hash this
-//       fullName: faker.person.fullName({ firstName, lastName }),
-//       phone: faker.phone.number(),
-//       address: faker.location.streetAddress(),
-//       isActive: faker.datatype.boolean(0.8), // 80% chance of being active
-//       createdAt: faker.date.past(),
-//       updatedAt: faker.date.recent(),
-//     });
-//   }
-
-//   // Insert users in batches for better performance
-//   const batchSize = 10;
-//   for (let i = 0; i < users.length; i += batchSize) {
-//     const batch = users.slice(i, i + batchSize);
-//     await prisma.user.createMany({ data: batch });
-//     console.log(`✅ Inserted batch ${i / batchSize + 1}`);
-//   }
-
-//   console.log(`🎉 Seeded ${users.length} users successfully!`);
-// }
 
 main()
   .catch((e) => {

@@ -12,7 +12,7 @@ export class UsersService {
   constructor(private prisma: PrismaService) {}
 
   async create(createUserDto: CreateUserDto) {
-    const { email, password, fullName, phone, address } = createUserDto;
+    const { email, password, name, phone, address } = createUserDto;
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
@@ -28,7 +28,7 @@ export class UsersService {
       data: {
         email,
         passwordHash: hashedPassword,
-        fullName: fullName || null,
+        name: name || null,
         phone: phone || null,
         address: address || null,
       },
@@ -38,7 +38,7 @@ export class UsersService {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        fullName: true,
+        name: true,
         phone: true,
         address: true,
       },
@@ -51,7 +51,7 @@ export class UsersService {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       profile: {
-        fullName: user.fullName || null,
+        name: user.name || null,
         phone: user.phone || null,
         address: user.address || null,
       },
@@ -64,6 +64,7 @@ export class UsersService {
     limit: number = 10,
     search?: string,
     sort?: string,
+    role: string = 'user', // Optional: parameter to filter by role
   ) {
     const skip = (page - 1) * limit;
 
@@ -71,12 +72,13 @@ export class UsersService {
       id: {
         not: id,
       },
+      role: role, // Add role filter
     };
 
     if (search) {
       where.OR = [
         { email: { contains: search, mode: 'insensitive' } },
-        { fullName: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -85,7 +87,7 @@ export class UsersService {
       const [field, dir] = sort.split(':');
       const direction = dir === 'asc' ? 'asc' : 'desc';
 
-      const allowed = ['createdAt', 'email', 'fullName'];
+      const allowed = ['createdAt', 'email', 'name'];
       if (allowed.includes(field)) {
         orderBy = { [field]: direction };
       }
@@ -102,9 +104,11 @@ export class UsersService {
           isActive: true,
           createdAt: true,
           updatedAt: true,
-          fullName: true,
+          birthDate: true,
+          name: true,
           phone: true,
           address: true,
+          role: true, // Include role in selection
         },
         orderBy,
       }),
@@ -117,16 +121,16 @@ export class UsersService {
       isActive: u.isActive,
       createdAt: u.createdAt,
       updatedAt: u.updatedAt,
-      profile: {
-        fullName: u.fullName || null,
-        phone: u.phone || null,
-        address: u.address || null,
-      },
+      name: u.name || null,
+      phone: u.phone || null,
+      address: u.address || null,
+      birthDate: u.birthDate || null,
+      role: u.role, // Include role in response
     }));
 
     return {
       data: mapped,
-      meta: {
+      pagination: {
         total,
         page,
         limit,
@@ -140,12 +144,14 @@ export class UsersService {
       select: {
         id: true,
         email: true,
+        name: true,
+        phone: true,
+        address: true,
+        birthDate: true,
+        role: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        fullName: true,
-        phone: true,
-        address: true,
       },
     });
 
@@ -156,62 +162,79 @@ export class UsersService {
     return {
       id: user.id,
       email: user.email,
-      isActive: user.isActive,
+      name: user.name || null,
+      phone: user.phone || null,
+      address: user.address || null,
+      role: user.role || null,
+      isActive: user.isActive || null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-      profile: {
-        fullName: user.fullName || null,
-        phone: user.phone || null,
-        address: user.address || null,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
+      birthDate: user.birthDate || null,
     };
   }
 
   async update(id: string, updateUserDto: UpdateUserDto) {
-    const { isActive, fullName, phone, address } = updateUserDto;
+    try {
+      const {
+        isActive,
+        name,
+        phone,
+        address,
+        email,
+        password,
+        birthDate,
+        role,
+      } = updateUserDto;
 
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-    });
+      const user = await this.prisma.user.findUnique({
+        where: { id },
+      });
 
-    if (!user) {
-      throw new NotFoundException(`User with ID ${id} not found`);
-    }
+      if (!user) {
+        throw new NotFoundException(`User with ID ${id} not found`);
+      }
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: {
-        ...(isActive !== undefined && { isActive }),
-        ...(fullName !== undefined && { fullName }),
-        ...(phone !== undefined && { phone }),
-        ...(address !== undefined && { address }),
-      },
-      select: {
-        id: true,
-        email: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-        fullName: true,
-        phone: true,
-        address: true,
-      },
-    });
-
-    return {
-      id: updatedUser.id,
-      email: updatedUser.email,
-      isActive: updatedUser.isActive,
-      createdAt: updatedUser.createdAt,
-      updatedAt: updatedUser.updatedAt,
-      profile: {
-        fullName: updatedUser.fullName || null,
+      const updatedUser = await this.prisma.user.update({
+        where: { id },
+        data: {
+          ...(isActive !== undefined && { isActive }),
+          ...(name !== undefined && name !== '' && { name }),
+          ...(phone !== undefined && phone !== '' && { phone }),
+          ...(address !== undefined && address !== '' && { address }),
+          ...(email !== undefined && email !== '' && { email }),
+          ...(password !== undefined &&
+            password !== '' && {
+              passwordHash: await bcrypt.hash(password, 10),
+            }),
+          ...(birthDate !== undefined && { birthDate }),
+          ...(role !== undefined && role !== '' && { role }),
+        },
+        select: {
+          id: true,
+          email: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+          name: true,
+          phone: true,
+          address: true,
+          role: true,
+        },
+      });
+      return {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        isActive: updatedUser.isActive,
+        createdAt: updatedUser.createdAt,
+        updatedAt: updatedUser.updatedAt,
+        name: updatedUser.name || null,
         phone: updatedUser.phone || null,
         address: updatedUser.address || null,
-      },
-    };
+        role: updatedUser.role || null,
+      };
+    } catch (error) {
+      console.error('Error updating user:', error);
+    }
   }
 
   async remove(id: string) {

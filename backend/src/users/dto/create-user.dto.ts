@@ -9,7 +9,7 @@ export class CreateUserDto {
 
   @IsString()
   @IsOptional()
-  fullName?: string;
+  name?: string;
 
   @IsString()
   @IsOptional()

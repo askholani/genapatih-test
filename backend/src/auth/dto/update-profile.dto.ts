@@ -3,7 +3,7 @@ import { IsString, IsOptional } from 'class-validator';
 export class UpdateProfileDto {
   @IsString()
   @IsOptional()
-  fullName?: string;
+  name?: string;
 
   @IsString()
   @IsOptional()

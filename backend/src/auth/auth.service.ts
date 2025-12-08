@@ -28,7 +28,7 @@ export class AuthService {
     userAgent?: string,
     ipAddress?: string,
   ) {
-    const { email, password, name } = registerDto;
+    const { email, password, name, phone, address, birthDate } = registerDto;
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
@@ -44,16 +44,20 @@ export class AuthService {
       data: {
         email,
         passwordHash: hashedPassword,
-        fullName: name || null,
+        name: name || null,
+        phone: phone || null,
+        address: address || null,
+        birthDate: birthDate || null,
       },
       select: {
         id: true,
         email: true,
         isActive: true,
         createdAt: true,
-        fullName: true,
+        name: true,
         phone: true,
         address: true,
+        birthDate: true,
       },
     });
 
@@ -69,12 +73,11 @@ export class AuthService {
         id: user.id,
         email: user.email,
         isActive: user.isActive,
-        createdAt: user.createdAt,
-        profile: {
-          fullName: user.fullName || null,
-          phone: user.phone || null,
-          address: user.address || null,
-        },
+        name: user.name || null,
+        phone: user.phone || null,
+        address: user.address || null,
+        birthDate: user.birthDate || null,
+        role: 'user',
       },
       accessToken,
       refreshToken,
@@ -91,9 +94,11 @@ export class AuthService {
         email: true,
         isActive: true,
         passwordHash: true,
-        fullName: true,
+        name: true,
         phone: true,
         address: true,
+        birthDate: true,
+        role: true,
       },
     });
 
@@ -122,11 +127,12 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
-        profile: {
-          fullName: user.fullName || null,
-          phone: user.phone || null,
-          address: user.address || null,
-        },
+        isActive: user.isActive,
+        name: user.name || null,
+        phone: user.phone || null,
+        address: user.address || null,
+        birthDate: user.birthDate || null,
+        role: user.role || null,
       },
       accessToken,
       refreshToken,
@@ -193,7 +199,7 @@ export class AuthService {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        fullName: true,
+        name: true,
         phone: true,
         address: true,
       },
@@ -210,7 +216,7 @@ export class AuthService {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       profile: {
-        fullName: user.fullName || null,
+        name: user.name || null,
         phone: user.phone || null,
         address: user.address || null,
       },
@@ -229,8 +235,8 @@ export class AuthService {
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {
-        ...(updateProfileDto.fullName !== undefined && {
-          fullName: updateProfileDto.fullName,
+        ...(updateProfileDto.name !== undefined && {
+          name: updateProfileDto.name,
         }),
         ...(updateProfileDto.phone !== undefined && {
           phone: updateProfileDto.phone,
@@ -240,7 +246,7 @@ export class AuthService {
         }),
       },
       select: {
-        fullName: true,
+        name: true,
         phone: true,
         address: true,
       },

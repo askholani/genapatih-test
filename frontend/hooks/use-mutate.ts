@@ -1,7 +1,8 @@
 // hooks/useMutate.ts
 import { useState } from "react";
-import useToast from "./useToast";
+import useToast from "./use-toast";
 import { ApiResponse } from "@/types/api";
+import { AxiosError } from "axios";
 
 export interface UseMutationConfig {
   showSuccessToast?: boolean;
@@ -19,21 +20,25 @@ export function useMutate<T = unknown>(config: UseMutationConfig = {}) {
     endpoint: () => Promise<ApiResponse<T>>,
     options?: {
       onSuccess?: (data: ApiResponse<T>) => void;
-      onError?: (error: unknown) => void;
+      onError?: (error: AxiosError) => void;
       successMessage?: string;
       errorMessage?: string;
       showSuccessToast?: boolean;
       showErrorToast?: boolean;
     }
-  ): Promise<ApiResponse<T>> => {
+  ): Promise<ApiResponse<T> | void> => {
     setIsLoading(true);
     setError(null);
+    setData(null);
+
+    const shouldShowSuccess = options?.showSuccessToast ?? showSuccessToast;
+    const shouldShowError = options?.showErrorToast ?? showErrorToast;
 
     try {
       const res = await endpoint();
       setData(res);
 
-      if (showSuccessToast) {
+      if (shouldShowSuccess) {
         showToast({
           type: "success",
           message:
@@ -43,30 +48,32 @@ export function useMutate<T = unknown>(config: UseMutationConfig = {}) {
         });
       }
 
-      if (options?.onSuccess) {
-        options.onSuccess(res);
-      }
-
+      options?.onSuccess?.(res);
       return res;
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      // Type-safe error handling
+      let errorMessage = "An error occurred";
 
-      if (showErrorToast) {
+      if (err instanceof AxiosError) {
+        errorMessage = err.response?.data?.message || err.message;
+        setError(errorMessage);
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
+        setError(errorMessage);
+      } else {
+        setError(String(err));
+      }
+
+      if (shouldShowError) {
         showToast({
           type: "error",
-          message:
-            err instanceof Error
-              ? err.message
-              : String(err) || options?.errorMessage || "An error occurred",
+          message: options?.errorMessage || errorMessage,
           timer: 3000,
           position: "top-right",
         });
       }
 
-      if (options?.onError) {
-        options.onError(err);
-      }
-
+      options?.onError?.(err as AxiosError);
       throw err;
     } finally {
       setIsLoading(false);

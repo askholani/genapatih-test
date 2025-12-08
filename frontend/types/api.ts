@@ -24,5 +24,18 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  phone: string;
+  address: string;
+  birthDate: Date;
+  createdAt: Date;
+  updatedAt: Date;
+  role: string;
+  isActive: boolean;
   // other user properties
+}
+
+export interface BreadcrumbItemType {
+  label: string;
+  href?: string;
+  children?: BreadcrumbItemType[];
 }

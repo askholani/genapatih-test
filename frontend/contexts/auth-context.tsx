@@ -1,19 +1,15 @@
 "use client";
 
-import { useMutate } from "@/hooks/useMutate";
+import { useMutate } from "@/hooks/use-mutate";
 import { api } from "@/lib/api";
+import { User } from "@/types/api";
+import { useRouter } from "next/navigation";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-interface User {
-  id: string;
-  email: string;
-  profile?: { fullName: string; phone: string; address: string };
-}
 
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
-  login: (data: { user: User }) => void;
+  login: (data: User) => void;
   logout: () => void;
 }
 
@@ -23,9 +19,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
 
-  const login = (data: { user: User }) => {
-    setUser(data.user);
+  const login = (data: User) => {
+    setUser(data);
   };
 
   const { mutate } = useMutate();
@@ -35,6 +32,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       showErrorToast: false,
       onSuccess: () => {
         setUser(null);
+        router.push("/login");
       },
     });
   };

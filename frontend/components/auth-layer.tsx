@@ -1,14 +1,15 @@
 "use client";
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/api";
 import { User } from "@/types/api";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function AuthLayer() {
   const { isAuthenticated, login } = useAuth();
   const router = useRouter();
+  const url = usePathname();
 
   useEffect(() => {
     const verifyAuth = async () => {
@@ -16,20 +17,22 @@ export default function AuthLayer() {
         const response = await api.get<User>("/auth/verify");
 
         if (response.success) {
-          login({ user: response.data });
+          const user = response.data;
+          login(user);
+          if (url === "/login" && user.role === "admin") router.push("/users");
+          else if (url === "/login") router.push("/profile");
         } else {
           router.push("/login");
         }
       } catch (error) {
         console.error("Auth verification failed:", error);
-        router.push("/login");
       }
     };
 
     if (!isAuthenticated) {
       verifyAuth();
     }
-  }, [isAuthenticated, login, router]);
+  }, [isAuthenticated, login, router, url]);
 
   return null;
 }

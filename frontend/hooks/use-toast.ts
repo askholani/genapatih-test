@@ -62,7 +62,12 @@ const useToast = () => {
 
       const id = Date.now();
 
-      const offset = 10 + toasts.length * 80;
+      // Use functional update to avoid dependency on toasts
+      let offset = 10;
+      setToasts((prevToasts) => {
+        offset = 10 + prevToasts.length * 80;
+        return prevToasts;
+      });
       const positionMap: Record<string, Record<string, string>> = {
         "top-end": { top: `${offset}px`, right: "10px" },
         "top-start": { top: `${offset}px`, left: "10px" },
@@ -103,7 +108,7 @@ const useToast = () => {
         }
       });
     },
-    [toasts]
+    [] // Remove toasts dependency to make the callback stable
   );
 };
 

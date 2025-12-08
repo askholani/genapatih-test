@@ -1,95 +1,108 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { api } from "../../../lib/api";
-
-type User = {
-  id?: number | string;
-  name?: string;
-  email?: string;
-};
+import { useFetch } from "@/hooks/use-fetch";
+import { ProtectedBreadcrumb } from "../_components/breadcrum";
+import { createColumns } from "./_components/columns";
+import { DataTable } from "./_components/data-table";
+import { api } from "@/lib/api";
+import { User } from "@/types/api";
+import React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDebounce } from "@/hooks/use-debounce";
 
 export default function UsersPage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [users, setUsers] = useState<User[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
 
-  const handleLogout = async () => {
-    try {
-      await api.post("/auth/logout");
-    } catch (err: unknown) {
-      console.error("Logout error", err);
-    } finally {
-      router.replace("/login");
-    }
-  };
+  const [search, setSearch] = React.useState(searchParams.get("search") || "");
+  const [limit, setLimit] = React.useState(
+    Number(searchParams.get("limit")) || 10
+  );
+  const [page, setPage] = React.useState(Number(searchParams.get("page")) || 1);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (limit !== 20) params.set("limit", limit.toString());
+    if (page !== 1) params.set("page", page.toString());
+
+    const queryString = params.toString();
+    const newUrl = queryString ? `/users?${queryString}` : "/users";
+    router.push(newUrl, { scroll: false });
+  }, [search, limit, page, router]);
+
+  const endpoint = React.useCallback(
+    () => api.get<User>(`/users?search=${search}&limit=${limit}&page=${page}`),
+    [search, limit, page]
+  );
+
+  const {
+    formattedData: users,
+    isLoading,
+    pagination,
+    refetch,
+  } = useFetch<
+    User,
+    {
+      no: number;
+      id: string;
+      email: string;
+      name: string;
+      phone: string;
+      address: string;
+      birthDate: Date;
+      createdAt: Date;
+      updatedAt: Date;
+      role: string;
+      isActive: boolean;
+    }[]
+  >({
+    endpoint,
+    dependencyArray: [endpoint],
+    formatData: React.useCallback((data: User[] | User | null) => {
+      if (!data) return [];
+      const array = Array.isArray(data) ? data : [data];
+      return array.map((item, index) => ({ ...item, no: index + 1 }));
+    }, []),
+  });
+
+  const columns = React.useMemo(
+    () => createColumns(refetch, router),
+    [refetch, router]
+  );
+
+  const handleLimitChange = React.useCallback((newLimit: number) => {
+    setLimit(newLimit);
+    setPage(1);
+  }, []);
+
+  const handleSearchChange = useDebounce((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, 500);
 
   return (
-    <div className="min-h-screen bg-zinc-50 py-10 dark:bg-black">
-      <div className="mx-auto w-full max-w-3xl rounded bg-white p-6 shadow dark:bg-[#0b0b0b]">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Users
-          </h2>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.push("/")}
-              className="rounded border px-3 py-1 text-sm"
-            >
-              Home
-            </button>
-            <button
-              onClick={handleLogout}
-              className="rounded bg-foreground px-3 py-1 text-sm text-white"
-            >
-              Logout
-            </button>
-          </div>
-        </div>
+    <div className="px-8 mt-4 grid grid-cols-12">
+      <div className="flex flex-col space-y-4 py-2 col-span-12">
+        <ProtectedBreadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "User", href: "/users" },
+          ]}
+        />
 
-        {loading && <div className="py-6 text-center">Loading users...</div>}
-
-        {error && (
-          <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        {!loading && !error && (
-          <table className="w-full table-auto">
-            <thead>
-              <tr className="text-left text-sm text-zinc-600">
-                <th className="py-2">ID</th>
-                <th className="py-2">Name</th>
-                <th className="py-2">Email</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="py-6 text-center text-sm text-zinc-500"
-                  >
-                    No users found.
-                  </td>
-                </tr>
-              ) : (
-                users.map((u) => (
-                  <tr key={String(u.id)} className="border-t">
-                    <td className="py-2 text-sm text-zinc-700">
-                      {String(u.id)}
-                    </td>
-                    <td className="py-2 text-sm text-zinc-700">{u.name}</td>
-                    <td className="py-2 text-sm text-zinc-700">{u.email}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        )}
+        <DataTable
+          onLimitChange={handleLimitChange}
+          limit={limit}
+          onPageChange={setPage}
+          page={page}
+          isLoading={isLoading}
+          onSearchChange={handleSearchChange}
+          search={search}
+          columns={columns}
+          data={users || []}
+          pagination={pagination}
+        />
       </div>
     </div>
   );

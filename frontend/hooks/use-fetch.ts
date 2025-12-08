@@ -1,19 +1,23 @@
-import { useEffect, useState, useCallback, DependencyList } from "react";
-import useToast from "./useToast";
-import { AxiosError, AxiosResponse } from "axios";
+import {
+  useEffect,
+  useState,
+  useCallback,
+  DependencyList,
+  useMemo,
+} from "react";
+import useToast from "./use-toast";
+import { AxiosError } from "axios";
 import { ApiResponseUnion, Pagination } from "@/types/api";
 
 type ApiData<T> = T | T[];
 
 interface UseFetchOptions<TData = unknown, TFormatted = TData> {
   endpoint: (
-    options: Record<string, unknown>
-  ) => Promise<AxiosResponse<ApiResponseUnion<TData>>>;
+    options?: Record<string, unknown>
+  ) => Promise<ApiResponseUnion<TData>>;
   options?: Record<string, unknown>;
   dependencyArray?: DependencyList;
-  onSuccess?: (
-    res: AxiosResponse<ApiResponseUnion<TData>>
-  ) => void | Promise<void>;
+  onSuccess?: (res: ApiResponseUnion<TData>) => void | Promise<void>;
   showSuccessToast?: boolean;
   showErrorToast?: boolean;
   formatData?: (data: ApiData<TData> | null) => TFormatted;
@@ -23,7 +27,7 @@ interface UseFetchOptions<TData = unknown, TFormatted = TData> {
 interface UseFetchReturn<TData = unknown, TFormatted = TData> {
   data: ApiData<TData> | null;
   formattedData: TFormatted | null;
-  res: AxiosResponse<ApiResponseUnion<TData>> | null;
+  res: ApiResponseUnion<TData> | null;
   pagination: Pagination | null;
   isLoading: boolean;
   error: string | null;
@@ -50,33 +54,35 @@ export function useFetch<TData = unknown, TFormatted = TData>({
 }: UseFetchOptions<TData, TFormatted>): UseFetchReturn<TData, TFormatted> {
   const showToast = useToast();
 
+  // Memoize options to prevent unnecessary re-renders
+  const memoizedOptions = useMemo(() => options, [JSON.stringify(options)]);
+
   const [data, setData] = useState<ApiData<TData> | null>(null);
   const [formattedData, setFormattedData] = useState<TFormatted | null>(null);
   const [pagination, setPagination] = useState<Pagination | null>(null);
-  const [res, setRes] = useState<AxiosResponse<ApiResponseUnion<TData>> | null>(
-    null
-  );
+  const [res, setRes] = useState<ApiResponseUnion<TData> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const extractDataFromResponse = useCallback(
     (
-      response: AxiosResponse<ApiResponseUnion<TData>>
+      response: ApiResponseUnion<TData>
     ): {
       data: ApiData<TData> | null;
       pagination: Pagination | null;
     } => {
-      const apiResponse = response.data;
-
-      if ("pagination" in apiResponse && apiResponse.pagination) {
+      // FIX: response IS the ApiResponseUnion, not an object with .data
+      // For paginated response
+      if ("pagination" in response && response.pagination) {
         return {
-          data: apiResponse.data,
-          pagination: apiResponse.pagination,
+          data: response.data, // This is TData[]
+          pagination: response.pagination,
         };
       }
 
+      // For single item response
       return {
-        data: apiResponse.data,
+        data: response.data, // This is TData
         pagination: null,
       };
     },
@@ -90,7 +96,10 @@ export function useFetch<TData = unknown, TFormatted = TData>({
       setPagination(null);
 
       try {
-        const response = await endpoint({ ...options, ...optionsOverride });
+        const response = await endpoint({
+          ...memoizedOptions,
+          ...optionsOverride,
+        });
 
         setRes(response);
 
@@ -112,7 +121,7 @@ export function useFetch<TData = unknown, TFormatted = TData>({
         if (showSuccessToast) {
           showToast({
             type: "success",
-            message: response.data.message || "Data berhasil dimuat",
+            message: response.message || "Data berhasil dimuat",
           });
         }
       } catch (err) {
@@ -141,7 +150,7 @@ export function useFetch<TData = unknown, TFormatted = TData>({
     },
     [
       endpoint,
-      options,
+      memoizedOptions,
       extractDataFromResponse,
       formatData,
       onSuccess,

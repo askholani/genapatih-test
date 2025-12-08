@@ -2,7 +2,6 @@ import {
   Controller,
   Post,
   Get,
-  Put,
   Body,
   UseGuards,
   Request,
@@ -17,9 +16,9 @@ import { AuthService } from './auth.service';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
-import { RegisterDto, LoginDto, UpdateProfileDto } from './dto';
+import { RegisterDto, LoginDto } from './dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { CurrentUser } from './decorators/current-user.decorator';
+import { response } from 'src/helpers/response';
 
 @Controller('auth')
 export class AuthController {
@@ -37,38 +36,38 @@ export class AuthController {
     @Ip() ipAddress: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.register(
-      registerDto,
-      userAgent,
-      ipAddress,
-    );
+    try {
+      const result = await this.authService.register(
+        registerDto,
+        userAgent,
+        ipAddress,
+      );
 
-    // Set cookies using expiration from env
-    const accessExp =
-      this.configService.get<string>('ACCESS_TOKEN_EXPIRATION') || '15m';
-    const refreshExp =
-      this.configService.get<string>('REFRESH_TOKEN_EXPIRATION') || '7d';
-    const accessTokenMaxAge = parseExpirationToMs(accessExp);
-    const refreshTokenMaxAge = parseExpirationToMs(refreshExp);
+      const accessExp =
+        this.configService.get<string>('ACCESS_TOKEN_EXPIRATION') || '15m';
+      const refreshExp =
+        this.configService.get<string>('REFRESH_TOKEN_EXPIRATION') || '7d';
+      const accessTokenMaxAge = parseExpirationToMs(accessExp);
+      const refreshTokenMaxAge = parseExpirationToMs(refreshExp);
 
-    res.cookie('accessToken', result.accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: accessTokenMaxAge,
-    });
+      res.cookie('accessToken', result.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: accessTokenMaxAge,
+      });
 
-    res.cookie('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: refreshTokenMaxAge,
-    });
+      res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: refreshTokenMaxAge,
+      });
 
-    return {
-      user: result.user,
-      message: 'Registration successful',
-    };
+      response(res, 201, true, result.user, 'Registration successful');
+    } catch (error) {
+      response(res, 400, false, null, error.message);
+    }
   }
 
   @Post('login')
@@ -76,54 +75,60 @@ export class AuthController {
     @Body(ValidationPipe) loginDto: LoginDto,
     @Headers('user-agent') userAgent: string,
     @Ip() ipAddress: string,
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
   ) {
-    const result = await this.authService.login(loginDto, userAgent, ipAddress);
+    try {
+      const result = await this.authService.login(
+        loginDto,
+        userAgent,
+        ipAddress,
+      );
 
-    // Set cookies using expiration from env
-    const accessExp =
-      this.configService.get<string>('ACCESS_TOKEN_EXPIRATION') || '15m';
-    const refreshExp =
-      this.configService.get<string>('REFRESH_TOKEN_EXPIRATION') || '7d';
-    const accessTokenMaxAge = parseExpirationToMs(accessExp);
-    const refreshTokenMaxAge = parseExpirationToMs(refreshExp);
+      const accessExp =
+        this.configService.get<string>('ACCESS_TOKEN_EXPIRATION') || '15m';
+      const refreshExp =
+        this.configService.get<string>('REFRESH_TOKEN_EXPIRATION') || '7d';
+      const accessTokenMaxAge = parseExpirationToMs(accessExp);
+      const refreshTokenMaxAge = parseExpirationToMs(refreshExp);
 
-    res.cookie('accessToken', result.accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: accessTokenMaxAge,
-    });
+      res.cookie('accessToken', result.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: accessTokenMaxAge,
+      });
 
-    res.cookie('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: refreshTokenMaxAge,
-    });
+      res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: refreshTokenMaxAge,
+      });
 
-    return {
-      data: result.user,
-      status: 200,
-      success: true,
-      message: 'Login successful',
-    };
+      response(res, 200, true, result.user, 'Login successful');
+    } catch (error) {
+      console.error('Error during login:', error);
+      response(res, 400, false, null, error.message);
+    }
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('logout')
   async logout(@Request() req, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = req.cookies?.refreshToken;
+    try {
+      const refreshToken = req.cookies?.refreshToken;
 
-    if (refreshToken) {
-      await this.authService.logout(req.user.id, refreshToken);
+      if (refreshToken) {
+        await this.authService.logout(req.user.id, refreshToken);
+      }
+
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken');
+
+      response(res, 200, true, null, 'Logged out successfully');
+    } catch (error) {
+      console.error('Error during logout:', error);
     }
-
-    // Clear cookies
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
-
-    return { message: 'Logged out successfully' };
   }
 
   @Get('verify')
@@ -134,26 +139,25 @@ export class AuthController {
     const accessToken = req.cookies?.accessToken;
     const refreshToken = req.cookies?.refreshToken;
 
-    // If accessToken exists, validate it and return user info
     if (accessToken) {
       try {
-        // Validate access token
         const payload = this.jwtService.verify(accessToken, {
           secret:
             this.configService.get<string>('ACCESS_TOKEN_JWT_SECRET') ||
             this.configService.get<string>('JWT_SECRET'),
         });
 
-        // Get user details
         const user = await this.prisma.user.findUnique({
           where: { id: payload.sub },
           select: {
             id: true,
             email: true,
-            fullName: true,
+            name: true,
             phone: true,
             address: true,
             isActive: true,
+            birthDate: true,
+            role: true,
           },
         });
 
@@ -162,45 +166,42 @@ export class AuthController {
         }
 
         return {
-          id: user.id,
-          email: user.email,
-          profile: {
-            fullName: user.fullName || null,
-            phone: user.phone || null,
-            address: user.address || null,
-          },
+          data: user,
+          status: 200,
+          success: true,
+          message: 'Access token valid',
         };
       } catch (error) {
         console.error('Access token validation failed:', error);
-        // Access token is invalid/expired, proceed to refresh logic
       }
     }
 
-    // If no refreshToken, return token expired
     if (!refreshToken) {
       throw new UnauthorizedException('Token expired');
     }
 
-    // Validate refreshToken exists and not expired
     const session = await this.prisma.session.findUnique({
       where: { refreshToken },
       include: { user: true },
     });
 
     if (!session) {
-      throw new UnauthorizedException('Invalid refresh token');
+      res.status(401);
+      return {
+        data: null,
+        status: 401,
+        success: false,
+        message: 'Invalid refresh token',
+      };
     }
 
-    // Check if refresh token is expired
     if (new Date() > session.expiresAt) {
       await this.prisma.session.delete({ where: { id: session.id } });
       throw new UnauthorizedException('Token expired');
     }
 
-    // Use refreshToken to generate new tokens
     const result = await this.authService.refreshTokens({ refreshToken });
 
-    // Set new cookies using env-configured expirations
     const accessExp =
       this.configService.get<string>('ACCESS_TOKEN_EXPIRATION') || '1h';
     const refreshExp =
@@ -222,36 +223,7 @@ export class AuthController {
       maxAge: refreshTokenMaxAge,
     });
 
-    return {
-      id: session.user.id,
-      email: session.user.email,
-      profile: {
-        fullName: session.user.fullName || null,
-        phone: session.user.phone || null,
-        address: session.user.address || null,
-      },
-    };
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Get('profile')
-  async getProfile(@Request() req) {
-    return this.authService.getProfile(req.user.id);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Get('me')
-  async me(@CurrentUser() user) {
-    return { user };
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Put('profile')
-  async updateProfile(
-    @Request() req,
-    @Body(ValidationPipe) updateProfileDto: UpdateProfileDto,
-  ) {
-    return this.authService.updateProfile(req.user.id, updateProfileDto);
+    response(res, 200, true, session.user, 'Access token valid');
   }
 }
 
